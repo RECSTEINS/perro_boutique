@@ -5,6 +5,66 @@ import { useAdminCategories } from "../../hooks/useAdminCategories";
 import { supabase } from "../../lib/supabase";
 import { slugify } from '../../utils/slugify';
 
+function ToggleEstadoBadge({activo, cargando, onClick}){
+    return(
+        <Badge
+            as="button"
+            borderRadius="pill"
+            px={3}
+            py={1}
+            fontSize="11px"
+            fontWeight="700"
+            cursor="pointer"
+            bg={activo ? 'brand.mintLight' : 'brand.pinkLight'}
+            color={activo ? '#2C7A6B' : 'brand.pinkDark'}
+            opacity={cargando ? 0.5 : 1}
+            onClick={onClick}
+            title={activo ? 'Clic para desactivar' : 'Clic para activar'}
+            _hover={{filter: 'brightness(0.95)'}}
+        >
+            {cargando ? '...' : (activo ? 'Activa' : 'Inactiva')}
+        </Badge>
+    );
+}
+
+function CategoryCard({cat, togglingId, onToggle, onEdit}){
+    return(
+        <Box bg="white" borderRadius="card" p={4} boxShadow="0 2px 12px rgba(107, 46, 171, 0.06)">
+            <Flex justify="space-between" align="flex-start" gap={2}>
+                <Stack gap={0} minW={0}>
+                    <Text fontWeight="600" color="brand.purple" fontSize="sm" truncate>
+                        {cat.name}
+                    </Text>
+                    <Text fontSize="xs" fontFamily="mono" color="brand.purpleSoft" truncate>
+                        {cat.slug}
+                    </Text>
+                </Stack>
+                <ToggleEstadoBadge
+                    activo={cat.is_active}
+                    cargando={togglingId === cat.id}
+                    onClick={() => onToggle(cat)}
+                />
+            </Flex>
+
+            <Flex justify="space-between" align="center" mt={3}>
+                <Text fontSize="xs" color="brand.purpleSoft">
+                    {cat.productCount} producto(s)
+                </Text>
+                <Button
+                    size="xs"
+                    variant="ghost"
+                    color="brand.purple"
+                    _hover={{bg:'brand.purpleLight'}}
+                    onClick={onEdit}
+                >
+                    <Box as={FiEdit2} boxSize="14px" mr={1}/>
+                    Editar
+                </Button>
+            </Flex>
+        </Box>
+    )
+}
+
 function CategoriesList(){
     const {categories, loading, error, refetch } = useAdminCategories();
     const [editing, setEditing] = useState(null);
@@ -144,70 +204,85 @@ function CategoriesList(){
                             </Text>
                         </Stack>
                     ) : (
-                        <Box bg="white" borderRadius="card" overflow="hidden" boxShadow="0 2px 12px rgba(107, 46, 171, 0.06)">
-                            <Table.Root size="md">
-                                <Table.Header>
-                                    <Table.Row bg="brand.purpleLight">
-                                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Categoría</Table.ColumnHeader>
-                                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Slug</Table.ColumnHeader>
-                                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Productos</Table.ColumnHeader>
-                                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Estado</Table.ColumnHeader>
-                                        <Table.ColumnHeader fontWeight="700" color="brand.purple" textAlign="end">Acciones</Table.ColumnHeader>
-                                    </Table.Row>
-                                </Table.Header>
+                        <>
+                            <Stack gap={3} display={{base:'flex', md:'none'}}>
+                                {categories.map((cat) => (
+                                    <CategoryCard
+                                        key={cat.id}
+                                        cat={cat}
+                                        togglingId={togglingId}
+                                        onToggle={toggleActive}
+                                        onEdit={() => openEdit(cat)}
+                                    />
+                                ))}
+                            </Stack>
 
-                                <Table.Body>
-                                    {categories.map((cat) =>(
-                                        <Table.Row key={cat.id} _hover={{bg:'brand.cream'}}>
-                                            <Table.Cell fontWeight="600" color="brand.purple" fontSize="sm">
-                                                {cat.name}
-                                            </Table.Cell>
-                                            <Table.Cell>
-                                                <Text fontSize="xs" fontFamily="mono" color="brand.purpleSoft">
-                                                    {cat.slug}
-                                                </Text>
-                                            </Table.Cell>
-                                            <Table.Cell>
-                                                <Text fontSize="sm" color="brand.purple">
-                                                    {cat.productCount}
-                                                </Text>
-                                            </Table.Cell>
-                                            <Table.Cell>
-                                                <Badge
-                                                    as="button"
-                                                    borderRadius="pill"
-                                                    px={3}
-                                                    py={1}
-                                                    fontSize="11px"
-                                                    fontWeight="700"
-                                                    cursor="pointer"
-                                                    bg={cat.is_active ? 'brand.mintLight' : 'brand.pinkLight'}
-                                                    color={cat.is_active ? '#2C7A6B':'brand.pinkDark'}
-                                                    opacity={togglingId === cat.id ? 0.5 : 1}
-                                                    onClick={() => toggleActive(cat)}
-                                                    title={cat.is_active ? 'Clic para desactivar' : 'Clic para activar'}
-                                                    _hover={{filter: 'brightness(0.95)'}}
-                                                >
-                                                    {togglingId === cat.id ? '...' : (cat.is_active ? 'Activa' : 'Inactiva')}
-                                                </Badge>
-                                            </Table.Cell>
-                                            <Table.Cell textAlign="end">
-                                                <Button
-                                                    size="xs"
-                                                    variant="ghost"
-                                                    color="brand.purple"
-                                                    _hover={{bg:'brand.purpleLight'}}
-                                                    onClick={() => openEdit(cat)}
-                                                >
-                                                    <Box as={FiEdit2} boxSize="14px" mr={1}/>
-                                                    Editar
-                                                </Button>
-                                            </Table.Cell>
+                            {/* Vista desktio */}
+                            <Box display={{base:'none', md:'block'}} bg="white" borderRadius="card" overflow="hidden" boxShadow="0 2px 12px rgba(107, 46, 171, 0.06)">
+                                <Table.Root size="md">
+                                    <Table.Header>
+                                        <Table.Row bg="brand.purpleLight">
+                                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Categoría</Table.ColumnHeader>
+                                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Slug</Table.ColumnHeader>
+                                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Productos</Table.ColumnHeader>
+                                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Estado</Table.ColumnHeader>
+                                            <Table.ColumnHeader fontWeight="700" color="brand.purple" textAlign="end">Acciones</Table.ColumnHeader>
                                         </Table.Row>
-                                    ))}
-                                </Table.Body>
-                            </Table.Root>
-                        </Box>
+                                    </Table.Header>
+
+                                    <Table.Body>
+                                        {categories.map((cat) =>(
+                                            <Table.Row key={cat.id} _hover={{bg:'brand.cream'}}>
+                                                <Table.Cell fontWeight="600" color="brand.purple" fontSize="sm">
+                                                    {cat.name}
+                                                </Table.Cell>
+                                                <Table.Cell>
+                                                    <Text fontSize="xs" fontFamily="mono" color="brand.purpleSoft">
+                                                        {cat.slug}
+                                                    </Text>
+                                                </Table.Cell>
+                                                <Table.Cell>
+                                                    <Text fontSize="sm" color="brand.purple">
+                                                        {cat.productCount}
+                                                    </Text>
+                                                </Table.Cell>
+                                                <Table.Cell>
+                                                    <Badge
+                                                        as="button"
+                                                        borderRadius="pill"
+                                                        px={3}
+                                                        py={1}
+                                                        fontSize="11px"
+                                                        fontWeight="700"
+                                                        cursor="pointer"
+                                                        bg={cat.is_active ? 'brand.mintLight' : 'brand.pinkLight'}
+                                                        color={cat.is_active ? '#2C7A6B':'brand.pinkDark'}
+                                                        opacity={togglingId === cat.id ? 0.5 : 1}
+                                                        onClick={() => toggleActive(cat)}
+                                                        title={cat.is_active ? 'Clic para desactivar' : 'Clic para activar'}
+                                                        _hover={{filter: 'brightness(0.95)'}}
+                                                    >
+                                                        {togglingId === cat.id ? '...' : (cat.is_active ? 'Activa' : 'Inactiva')}
+                                                    </Badge>
+                                                </Table.Cell>
+                                                <Table.Cell textAlign="end">
+                                                    <Button
+                                                        size="xs"
+                                                        variant="ghost"
+                                                        color="brand.purple"
+                                                        _hover={{bg:'brand.purpleLight'}}
+                                                        onClick={() => openEdit(cat)}
+                                                    >
+                                                        <Box as={FiEdit2} boxSize="14px" mr={1}/>
+                                                        Editar
+                                                    </Button>
+                                                </Table.Cell>
+                                            </Table.Row>
+                                        ))}
+                                    </Table.Body>
+                                </Table.Root>
+                            </Box>
+                        </>
                     )}
 
                     {categories.length > 0 && (
