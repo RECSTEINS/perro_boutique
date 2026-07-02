@@ -1,6 +1,6 @@
-import { useEffect, useState, useMemo } from 'react';
-import { Box, Flex, Heading, Text, Stack, HStack, Spinner, Input, NativeSelect, Badge, Table, Image, Circle, Button } from "@chakra-ui/react";
-import { FiX, FiCheck, FiTruck, FiDollarSign, FiRefreshCw } from 'react-icons/fi';
+import { useEffect, useState } from 'react';
+import { Box, Flex, Heading, Text, Stack, HStack, Spinner, Input, NativeSelect, Badge, Table, Image, Circle, Button, Pagination, ButtonGroup, IconButton } from "@chakra-ui/react";
+import { FiX, FiCheck, FiTruck, FiDollarSign, FiRefreshCw, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { supabase } from '../../lib/supabase';
 import { formatPrice, formatDate } from '../../utils/format';
@@ -26,6 +26,22 @@ function metodoLabel(pm){
     return METODO_LABEL[pm] || pm;
 }
 
+const PEDIDOS_POR_PAGINA = 15;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function aplicarBusqueda(query, q){
+    const limpio = q.replace(/[,()"]/g, '').trim();
+    if(!limpio) return query;
+
+    if(UUID_REGEX.test(limpio)){
+        return query.eq('id', limpio);
+    }
+
+    return query.or(
+        `email.ilike.%${limpio}%,shipping_address->>fullName.ilike.%${limpio}%`
+    );
+}
+
 const ESTADO_CONFIG = {
     pendiente_pago: {label: 'Pendiente de pago', palette: 'yellow'},
     pagado: {label: 'Pagado', palette: 'teal'},
@@ -41,6 +57,49 @@ function EstadoBadge({status}){
             {cfg.label}
         </Badge>
     )
+}
+
+function OrderCard({order, onClick}){
+    const addr = parseAddress(order.shipping_address);
+    const nombre = addr?.fullName || '—';
+
+    return(
+        <Box
+            bg="white"
+            border="1px solid"
+            borderColor="gray.200"
+            borderRadius="16px"
+            p={4}
+            cursor="pointer"
+            _active={{bg:'brand.cream'}}
+            onClick={onClick}
+        >
+            <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
+                <Stack gap={0} minW={0}>
+                    <Text fontWeight="600" fontSize="sm" color="brand.purple" truncate>
+                        {nombre}
+                    </Text>
+                    <Text fontSize="xs" color="gray.500" truncate>
+                        {order.email}
+                    </Text>
+                </Stack>
+                <EstadoBadge status={order.status}/>
+            </Flex>
+
+            <Flex justify="space-between" align="center">
+                <Text fontSize="xs" color="gray.600">
+                    {metodoLabel(order.payment_method)} · {formatDate(order.created_at)}
+                </Text>
+                <Text fontSize="sm" fontWeight="700" color="brand.purple">
+                    {formatPrice(order.total_cents)}
+                </Text>
+            </Flex>
+
+            <Text fontFamily="mono" fontSize="10px" color="gray.400" mt={1}>
+                #{order.id.slice(0,8)}
+            </Text>
+        </Box>
+    );
 }
 
 function OrderDetailDrawer({ order, onClose, onMarcadoPagado, onGuiaGenerada }){
@@ -196,7 +255,7 @@ function OrderDetailDrawer({ order, onClose, onMarcadoPagado, onGuiaGenerada }){
                     <Stack gap={0}>
                         <Text fontFamily="mono" fontSize="xs" color="brand.purpleSoft">
                             #{order.id.slice(0, 8)}
-                        </Text>+
+                        </Text>
                         <Heading
                             fontFamily="heading"
                             fontSize="lg"
@@ -548,9 +607,21 @@ function OrdersList(){
     const [filtroMetodo, setFiltroMetodo] = useState('');
     const [busqueda, setBusqueda] = useState('');
 
+    const [busquedaDebounced, setBusquedaDebounced] = useState('');
+    const [pagina, setPagina] = useState(1);
+    const [totalPedidos, setTotalPedidos] = useState(0);
+
     const [saldo, setSaldo] = useState(null);
     const [cargandoSaldo, setCargandoSaldo] = useState(false);
     const [errorSaldo, setErrorSaldo] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setBusquedaDebounced(busqueda.trim());
+            setPagina(1);
+        }, 350);
+        return () => clearTimeout(timer);
+    },[busqueda]);
 
     useEffect(() => {
         let mounted = true;
@@ -558,19 +629,40 @@ function OrdersList(){
         async function cargarPedidos(){
             setLoading(true);
             setError(null);
+            
+            const desde = (pagina - 1) * PEDIDOS_POR_PAGINA;
+            const hasta = desde + PEDIDOS_POR_PAGINA - 1;
 
-            const {data, error} = await supabase.from('orders')
-                .select(
-                    'id, email, phone, status, payment_method, subtotal_cents, shipping_cents, total_cents, shipping_address, shipping_carrier, shipping_service, tracking_number, created_at'
-                ).order('created_at', {ascending: false});
+            let query = supabase.from('orders').select(
+                'id, email, phone, status, payment_method, subtotal_cents, shipping_cents, total_cents, shipping_address, shipping_carrier, shipping_service, tracking_number, created_at',
+                {count: 'exact'}
+            );
+
+            if(filtroEstado){
+                query = query.eq('status', filtroEstado);
+            }
+
+            if(filtroMetodo){
+                if(filtroMetodo === 'tarjeta'){
+                    query = query.is('payment_method', null);
+                } else{
+                    query = query.eq('payment_method', filtroMetodo);
+                }
+            }
+
+            query = aplicarBusqueda(query, busquedaDebounced);
+
+            const {data, error, count} = await query.order('created_at', {ascending: false}).range(desde, hasta);
 
             if(!mounted) return;
 
             if(error){
                 setError(error.message);
                 setOrders([]);
+                setTotalPedidos(0);
             } else{
                 setOrders(data || []);
+                setTotalPedidos(count ?? 0);
             }
             setLoading(false);
         }
@@ -579,7 +671,7 @@ function OrdersList(){
         return() => {
             mounted = false;
         };
-    }, []);
+    }, [pagina, filtroEstado, filtroMetodo, busquedaDebounced]);
 
     function handleMarcadoPagado(orderId){
         setOrders((prev) =>
@@ -623,31 +715,6 @@ function OrdersList(){
         consultarSaldo();
     }, []);
 
-    const pedidosFiltrados = useMemo(() => {
-        const q = busqueda.trim().toLowerCase();
-        return orders.filter((o) => {
-            if(filtroEstado && o.status !== filtroEstado) return false;
-
-            const metodo = o.payment_method || 'tarjeta';
-            if(filtroMetodo && metodo !== filtroMetodo) return false;
-
-            if(q){
-                const addr = parseAddress(o.shipping_address);
-                const nombre = (addr?.fullName || '').toLowerCase();
-                const email = (o.email || '').toLowerCase();
-                const id = (o.id || '').toLowerCase();
-                if(
-                    !nombre.includes(q) &&
-                    !email.includes(q) &&
-                    !id.includes(q)
-                ){
-                    return false;
-                }
-            }
-            return true;
-        });
-    }, [orders, filtroEstado, filtroMetodo, busqueda]);
-
     return(
         <Box p={{base: 4, md: 8}}>
             <Flex justify="space-between" align="flex-start" mb={6} gap={4} flexWrap="wrap">
@@ -658,7 +725,7 @@ function OrdersList(){
                 <Text color="gray.600" fontSize="sm">
                     {loading
                         ? 'Cargando...'
-                        : `${pedidosFiltrados.length} de ${orders.length} pedidos`
+                        : `${totalPedidos} pedido${totalPedidos === 1 ? '' : 's'}`
                     }
                 </Text>
             </Stack>
@@ -669,7 +736,6 @@ function OrdersList(){
                 borderRadius="16px"
                 px={5}
                 py={4}
-                mb={6}
                 display="flex"
                 alignItems="center"
                 justifyContent="space-between"
@@ -709,7 +775,10 @@ function OrdersList(){
                 <NativeSelect.Root size="sm" maxW="200px">
                     <NativeSelect.Field 
                         value={filtroEstado} 
-                        onChange={(e) => setFiltroEstado(e.target.value)}
+                        onChange={(e) => {
+                            setFiltroEstado(e.target.value);
+                            setPagina(1);
+                        }}
                     >
                         <option value="">Todos los estados</option>
                         <option value="pendiente_pago">Pendiente de pago</option>
@@ -724,7 +793,10 @@ function OrdersList(){
                 <NativeSelect.Root size="sm" maxW="200px">
                     <NativeSelect.Field 
                         value={filtroMetodo} 
-                        onChange={(e) => setFiltroMetodo(e.target.value)}
+                        onChange={(e) => {
+                            setFiltroMetodo(e.target.value);
+                            setPagina(1);
+                        }}
                     >
                         <option value="">Todos los métodos</option>
                         <option value="tarjeta">Tarjeta</option>
@@ -752,7 +824,7 @@ function OrdersList(){
                 <Box bg="red.50" color="red.700" p={4} borderRadius="md" fontSize="sm">
                     Error al cargar pedidos: {error}
                 </Box>
-            ) : pedidosFiltrados.length === 0 ? (
+            ) : orders.length === 0 ? (
                 <Box
                     bg="white"
                     border="1px solid"
@@ -765,70 +837,130 @@ function OrdersList(){
                     No hay pedidos que coincidan con los filtros.
                 </Box>
             ) : (
-                <Box
-                    bg="white"
-                    border="1px solid"
-                    borderColor="gray.200"
-                    borderRadius="16px"
-                    overflow="hidden"
-                >
-                    <Table.Root size="sm" interactive>
-                        <Table.Header bg="brand.cream">
-                            <Table.Row>
-                                <Table.ColumnHeader>Pedido</Table.ColumnHeader>
-                                <Table.ColumnHeader>Cliente</Table.ColumnHeader>
-                                <Table.ColumnHeader>Método</Table.ColumnHeader>
-                                <Table.ColumnHeader>Estado</Table.ColumnHeader>
-                                <Table.ColumnHeader>Total</Table.ColumnHeader>
-                                <Table.ColumnHeader>Fecha</Table.ColumnHeader>
-                            </Table.Row>
-                        </Table.Header>
-                        <Table.Body>
-                            {pedidosFiltrados.map((o) =>{
-                                const addr = parseAddress(o.shipping_address);
-                                const nombre = addr?.fullName || '—';
-                                return(
-                                    <Table.Row
-                                        key={o.id}
-                                        cursor="pointer"
-                                        _hover={{bg: 'brand.cream'}}
-                                        onClick={() => setPedidoSel(o)}
-                                    >
-                                        <Table.Cell
-                                            fontFamily="mono"
-                                            fontSize="xs"
-                                            color="gray.500"
+
+                <>
+                    <Stack gap={3} display={{base:'flex', md: 'none'}}>
+                        {orders.map((o) => (
+                            <OrderCard
+                                key={o.id}
+                                order={o}
+                                onClick={() => setPedidoSel(o)}
+                            />
+                        ))}
+                    </Stack>
+
+                    <Box
+                        display={{base:'none', md:'block'}}
+                        bg="white"
+                        border="1px solid"
+                        borderColor="gray.200"
+                        borderRadius="16px"
+                        overflow="hidden"
+                    >
+                        <Table.Root size="sm" interactive>
+                            <Table.Header bg="brand.cream">
+                                <Table.Row>
+                                    <Table.ColumnHeader>Pedido</Table.ColumnHeader>
+                                    <Table.ColumnHeader>Cliente</Table.ColumnHeader>
+                                    <Table.ColumnHeader>Método</Table.ColumnHeader>
+                                    <Table.ColumnHeader>Estado</Table.ColumnHeader>
+                                    <Table.ColumnHeader textAlign="end">Total</Table.ColumnHeader>
+                                    <Table.ColumnHeader textAlign="center">Fecha</Table.ColumnHeader>
+                                </Table.Row>
+                            </Table.Header>
+                            <Table.Body>
+                                {orders.map((o) =>{
+                                    const addr = parseAddress(o.shipping_address);
+                                    const nombre = addr?.fullName || '—';
+                                    return(
+                                        <Table.Row
+                                            key={o.id}
+                                            cursor="pointer"
+                                            _hover={{bg: 'brand.cream'}}
+                                            onClick={() => setPedidoSel(o)}
                                         >
-                                            #{o.id.slice(0.6)}
-                                        </Table.Cell>
-                                        <Table.Cell>
-                                            <Stack gap={0}>
-                                                <Text fontWeight="600" fontSize="sm">
-                                                    {nombre}
-                                                </Text>
-                                                <Text fontSize="xs" color="gray.500">
-                                                    {o.email}
-                                                </Text>
-                                            </Stack>
-                                        </Table.Cell>
-                                        <Table.Cell fontSize="sm">
-                                            {metodoLabel(o.payment_method)}
-                                        </Table.Cell>
-                                        <Table.Cell>
-                                            <EstadoBadge status={o.status} />
-                                        </Table.Cell>
-                                        <Table.Cell fontSize="end" fontWeight="600">
-                                            {formatPrice(o.total_cents)}
-                                        </Table.Cell>
-                                        <Table.Cell fontSize="xs" color="gray.600">
-                                            {formatDate(o.created_at)}
-                                        </Table.Cell>
-                                    </Table.Row>
-                                );
-                            })}
-                        </Table.Body>
-                    </Table.Root>
-                </Box>
+                                            <Table.Cell
+                                                fontFamily="mono"
+                                                fontSize="xs"
+                                                color="gray.500"
+                                            >
+                                                #{o.id.slice(0.8)}
+                                            </Table.Cell>
+                                            <Table.Cell>
+                                                <Stack gap={0}>
+                                                    <Text fontWeight="600" fontSize="sm">
+                                                        {nombre}
+                                                    </Text>
+                                                    <Text fontSize="xs" color="gray.500">
+                                                        {o.email}
+                                                    </Text>
+                                                </Stack>
+                                            </Table.Cell>
+                                            <Table.Cell fontSize="sm">
+                                                {metodoLabel(o.payment_method)}
+                                            </Table.Cell>
+                                            <Table.Cell>
+                                                <EstadoBadge status={o.status} />
+                                            </Table.Cell>
+                                            <Table.Cell textAlign="end" fontWeight="600">
+                                                {formatPrice(o.total_cents)}
+                                            </Table.Cell>
+                                            <Table.Cell textAlign="center" fontSize="xs" color="gray.600">
+                                                {formatDate(o.created_at)}
+                                            </Table.Cell>
+                                        </Table.Row>
+                                    );
+                                })}
+                            </Table.Body>
+                        </Table.Root>
+                    </Box>
+                </>
+            )}
+
+            {!loading && !error && totalPedidos > PEDIDOS_POR_PAGINA && (
+                <Flex 
+                    justify={{base:'center', md:'space-between'}}
+                    align="center" 
+                    mt={4} 
+                    flexWrap="wrap" 
+                    gap={3}
+                >
+                    <Text fontSize="xs" color="gray.500">
+                        Mostrando {(pagina - 1) * PEDIDOS_POR_PAGINA + 1}
+                        –{Math.min(pagina * PEDIDOS_POR_PAGINA, totalPedidos)} de {totalPedidos}
+                    </Text>
+                    <Pagination.Root
+                        count={totalPedidos}
+                        pageSize={PEDIDOS_POR_PAGINA}
+                        page={pagina}
+                        onPageChange={(e) => setPagina(e.page)}
+                    >
+                        <ButtonGroup variant="ghost" size="sm">
+                            <Pagination.PrevTrigger asChild>
+                                <IconButton aria-label="Página anterior" color="brand.purple">
+                                    <FiChevronLeft/>
+                                </IconButton>
+                            </Pagination.PrevTrigger>
+
+                            <Pagination.Items
+                                render={(page) => (
+                                    <IconButton
+                                        aria-label={`Página ${page.value}`}
+                                        color="brand.purple"
+                                        _selected={{bg: 'brand.purple', color: 'white'}}
+                                    >
+                                        {page.value}
+                                    </IconButton>
+                                )}
+                            />
+                            <Pagination.NextTrigger asChild>
+                                <IconButton aria-label="Página siguiente" color="brand.purple">
+                                    <FiChevronRight/>
+                                </IconButton>
+                            </Pagination.NextTrigger>
+                        </ButtonGroup>
+                    </Pagination.Root>
+                </Flex>
             )}
 
             {pedidoSel && (
