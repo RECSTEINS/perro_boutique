@@ -7,6 +7,7 @@ const config = defineConfig({
     tokens: {
       colors: {
         brand: {
+          black: { value: "#000000"},
           purple: { value: "#6B2EAB" },
           purpleDark: { value: "#4A2C7A" },
           purpleSoft: { value: "#7B5BA8" },
