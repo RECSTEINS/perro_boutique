@@ -316,7 +316,7 @@ function UsersList(){
                 setClientes([]);
                 setTotalClientes(0);
             }else{
-                setClienteSel(resDatos.data || []);
+                setClientes(resDatos.data || []);
                 setTotalClientes(resConteo.error ? 0 : (resConteo.data ?? 0));
             }
             setLoading(false);
@@ -448,6 +448,9 @@ function UsersList(){
                                         </Table.Cell>
                                         <Table.Cell textAlign="center" fontSize="sm">
                                             {c.total_pedidos}
+                                        </Table.Cell>
+                                        <Table.Cell textAlign="end" fontWeight="600">
+                                            {formatPrice(c.gastado_confirmado_cents)}
                                         </Table.Cell>
                                         <Table.Cell textAlign="center" fontSize="xs" color="gray.600">
                                             {c.ultimo_pedido ? formatDate(c.ultimo_pedido) : '—'}
