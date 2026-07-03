@@ -9,7 +9,7 @@ const navItems = [
     { label: 'Pedidos', to: '/admin/pedidos', icon: FiShoppingBag},
     { label: 'Productos', to: '/admin/productos', icon: FiTag},
     { label: 'Categorías', to: '/admin/categorias', icon: FiFolder},
-    { label: 'Usuarios', to: '/admin/usuarios', icon: FiUsers, soon: true},
+    { label: 'Usuarios', to: '/admin/usuarios', icon: FiUsers},
     { label: 'Estadísticas', to:'/admin/estadisticas', icon: FiBarChart2, soon: true}
 ];
 

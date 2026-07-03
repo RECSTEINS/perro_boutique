@@ -14,6 +14,7 @@ import ProductsList from './pages/admin/ProductsList';
 import ProductForm from './pages/admin/ProductForm';
 import CategoriesList from './pages/admin/CategoriesList';
 import OrdersList from './pages/admin/OrdenList';
+import UsersList from './pages/admin/UsersList';
 import CatalogPage from './pages/CatalogPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
@@ -60,6 +61,7 @@ function App() {
         <Route path='productos/nuevo' element={<ProductForm/>}/>
         <Route path='productos/:id/editar' element={<ProductForm/>}/>
         <Route path='categorias' element={<CategoriesList/>}/>
+        <Route path='usuarios' element={<UsersList/>}/>
       </Route>
       
       <Route path='*' element={<Navigate to="/"/>}/>
