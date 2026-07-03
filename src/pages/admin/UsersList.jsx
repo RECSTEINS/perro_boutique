@@ -1,8 +1,9 @@
-import { use, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Flex, Heading, Text, Stack, HStack, Spinner, Input, NativeSelect, Badge, Table, Circle, Pagination, ButtonGroup, IconButton } from '@chakra-ui/react';
-import { FiX, FiUser, FiUsers, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiX, FiUsers, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { supabase } from '../../lib/supabase';
 import { formatPrice, formatDate } from '../../utils/format';
+import OrderDetailDrawer from '../../components/admin/OrderDetailDrawer';
 
 const CLIENTES_POR_PAGINA = 15;
 
@@ -83,7 +84,7 @@ function ClienteCard({ cliente, onClick}){
     );
 }
 
-function ClienteDetailDrawer({cliente, onClose}){
+function ClienteDetailDrawer({cliente, onClose, onVerPedido}){
     const [pedidos, setPedidos] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -122,54 +123,54 @@ function ClienteDetailDrawer({cliente, onClose}){
                 zIndex={1000}
                 onClick={onClose}
             />
+            <Flex
+                direction="column"
+                position="fixed"
+                top="0"
+                right="0"
+                h="100vh"
+                w={{base:'100%', sm:'440px'}}
+                bg="white"
+                zIndex={1001}
+                boxShadow="-4px 0 24px rgba(0, 0, 0, 0.12)"
+            >
                 <Flex
-                    direction="column"
-                    position="fixed"
-                    top="0"
-                    right="0"
-                    h="100vh"
-                    w={{base:'100%', sm:'440px'}}
-                    bg="white"
-                    zIndex={1001}
-                    boxShadow="-4px 0 24px rgba(0, 0, 0, 0.12)"
+                    align="center"
+                    justify="space-between"
+                    px={5}
+                    py={4}
+                    borderBottom="1px solid"
+                    borderColor="brand.purpleLight"
+                    flexShrink={0}
                 >
-                    <Flex
-                        align="center"
-                        justify="space-between"
-                        px={5}
-                        py={4}
-                        borderBottom="1px solid"
-                        borderColor="brand.purpleLight"
+                    <Stack gap={0} minW={0}>
+                        <Heading fontFamily="heading" fontSize="lg" fontWeight="600" color="brand.purple">
+                            {cliente.nombre || 'Cliente'}
+                        </Heading>
+                        <Text fontSize="xs" color="gray.500">
+                            {cliente.email}
+                        </Text>
+                    </Stack>
+                    <Circle
+                        size="32px"
+                        bg="brand.purpleLight"
+                        color="brand.purple"
+                        cursor="pointer"
                         flexShrink={0}
+                        _hover={{bg:'brand.pinkLight', color: 'brand.pinkDark'}}
+                        onClick={onClose}
                     >
-                        <Stack gap={0} minW={0}>
-                            <Heading fontFamily="heading" fontSize="lg" fontWeight="600" color="brand.purple">
-                                {cliente.nombre || 'Cliente'}
-                            </Heading>
-                            <Text fontSize="xs" color="gray.500">
-                                {cliente.email}
-                            </Text>
-                        </Stack>
-                        <Circle
-                            size="32px"
-                            bg="brand.purpleLight"
-                            color="brand.purple"
-                            cursor="pointer"
-                            flexShrink={0}
-                            _hover={{bg:'brand.pinkLight', color: 'brand.pinkDark'}}
-                            onClick={onClose}
-                        >
-                            <Box as={FiX} boxSize="18px"/>
-                        </Circle>
-                    </Flex>
+                        <Box as={FiX} boxSize="18px"/>
+                    </Circle>
+                </Flex>
 
-                    <Box flex="1" overflow="auto" px={5} py={5}>
-                        <Stack gap={6}>
-                            <HStack justify="space-between" align="flex-start">
-                                <TipoBadge esRegistrado={cliente.es_registrado} role={cliente.role}/>
+                <Box flex="1" overflow="auto" px={5} py={5}>
+                    <Stack gap={6}>
+                        <HStack justify="space-between" align="flex-start">
+                            <TipoBadge esRegistrado={cliente.es_registrado} role={cliente.role}/>
                             {cliente.es_registrado && cliente.registrado_desde && (
                                 <Text fontSize="xs" color="gray.500">
-                                    Cliente desde {formatDate(cliente.registrado_desde)}
+                                     Cliente desde {formatDate(cliente.registrado_desde)}
                                 </Text>
                             )}
                         </HStack>
@@ -235,6 +236,9 @@ function ClienteDetailDrawer({cliente, onClose}){
                                             borderColor="gray.200"
                                             borderRadius="12px"
                                             p={3}
+                                            cursor="pointer"
+                                            _hover={{borderColor:'brand.purpleLight', bg:'brand.cream'}}
+                                            onClick={() => onVerPedido(p.id)}
                                         >
                                             <Flex justify="space-between" align="center" mb={1}>
                                                 <Text fontFamily="mono" fontSize="11px" color="gray.500">
@@ -246,9 +250,12 @@ function ClienteDetailDrawer({cliente, onClose}){
                                                 <Text fontSize="xs" color="gray.600">
                                                     {formatDate(p.created_at)}
                                                 </Text>
-                                                <Text fontSize="sm" fontWeight="700" color="brand.purple">
-                                                    {formatPrice(p.total_cents)}
-                                                </Text>
+                                                <HStack gap={2}>
+                                                    <Text fontSize="sm" fontWeight="700" color="brand.purple">
+                                                        {formatPrice(p.total_cents)}
+                                                    </Text>
+                                                    <Box as={FiChevronRight} boxSize="14px" color="brand.purpleSoft"/>
+                                                </HStack>
                                             </Flex>
                                         </Box>
                                     ))}
@@ -268,6 +275,7 @@ function UsersList(){
     const [error, setError] = useState(null);
 
     const [clienteSel, setClienteSel] = useState(null);
+    const [pedidoSelId, setPedidoSelId] = useState(null);
 
     const [filtroTipo, setFiltroTipo] = useState('');
     const [filtroRol, setFiltroRol] = useState('');
@@ -325,6 +333,11 @@ function UsersList(){
         cargarClientes();
         return () => {mounted = false;};
     }, [pagina, filtroTipo, filtroRol, busquedaDebounced]);
+
+    function cerrarTodo(){
+        setPedidoSelId(null);
+        setClienteSel(null);
+    }
 
     return(
         <Box p={{base: 4, md: 8}}>
@@ -509,12 +522,20 @@ function UsersList(){
                 </Flex>
             )}
 
-            {clienteSel && (
+            {pedidoSelId ? (
+                <OrderDetailDrawer
+                    orderId={pedidoSelId}
+                    soloLectura
+                    onBack={() => setPedidoSelId(null)}
+                    onClose={cerrarTodo}
+                />
+            ) : clienteSel ? (
                 <ClienteDetailDrawer
                     cliente={clienteSel}
                     onClose={() => setClienteSel(null)}
+                    onVerPedido={(id) => setPedidoSelId(id)}
                 />
-            )}
+            ) : null}
         </Box>
     );
 }

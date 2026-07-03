@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import RequireAdmin from './components/RequireAdmin';
-import DashboardLayout from './components/DashboardLayout';
+import DashboardLayout from './components/admin/DashboardLayout';
 import CartDrawer from './components/CartDrawer';
 import Home from './pages/Home';
 import LoginPage from './pages/LoginPage';
