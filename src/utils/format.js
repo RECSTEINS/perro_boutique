@@ -28,3 +28,19 @@ export function formatDate(iso){
         minute: '2-digit'
     });
 }
+
+export function formatearExpiracion(iso){
+    if(!iso) return null;
+    try{
+        const fecha = new Date(iso);
+        return fecha.toLocaleDateString("es-MX", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    } catch{
+        return null;
+    }
+}
