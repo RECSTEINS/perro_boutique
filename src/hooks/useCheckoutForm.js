@@ -16,6 +16,7 @@ function initialForm(profile, userEmail){
         phone: '',
         street: '',
         number: '',
+        interior: '',
         neighborhood: '',
         postalCode: '',
         city: '',
@@ -79,10 +80,12 @@ export function useCheckoutForm(){
         return {
             street: form.street.trim(),
             number: form.number.trim(),
+            interior: form.interior.trim() || null,
             neighborhood: form.neighborhood.trim(),
             postal_code: form.postalCode.replace(/\D/g, ''),
             city: form.city.trim(),
-            state: form.state
+            state: form.state,
+            references: form.references.trim() || null
         };
     }
 

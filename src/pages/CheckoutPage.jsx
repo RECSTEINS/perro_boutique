@@ -601,7 +601,7 @@ function DatosEnvio({form, errors, updateField}){
                     Dirección de envío
                 </Heading>
                 <Stack gap={4}>
-                    <Grid templateColumns={{base:'1fr', sm:'2fr 1fr'}} gap={3}>
+                    <Grid templateColumns={{base:'1fr', sm:'2fr 1fr 1fr'}} gap={3}>
                         <CheckoutField
                             label="Calle" required
                             value={form.street} error={errors.street}
@@ -612,6 +612,12 @@ function DatosEnvio({form, errors, updateField}){
                             label="Número exterior" required
                             value={form.number} error={errors.number}
                             onChange={(v) => updateField('number', v)}
+                            placeholder=''
+                        />
+                        <CheckoutField
+                            label="Número interior"
+                            value={form.interior}
+                            onChange={(v) => updateField('interior', v)}
                             placeholder=''
                         />
                     </Grid>

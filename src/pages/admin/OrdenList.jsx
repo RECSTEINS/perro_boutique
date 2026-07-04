@@ -39,7 +39,7 @@ function aplicarBusqueda(query, q){
     }
 
     return query.or(
-        `email.ilike.%${limpio}%,shipping_address->>fullName.ilike.%${limpio}%`
+        `email.ilike.%${limpio}%,shipping_address->>fullName.ilike.%${limpio}%,short_id.ilike.%${limpio.toLowerCase()}%`
     );
 }
 
