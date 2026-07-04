@@ -1,6 +1,7 @@
 //Edge Function: crear-orden-contra-entrega
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { obtenerUserId } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,7 +23,7 @@ Deno.serve(async (req) => {
 
   try{
     const {items, contacto, direccion, envio} = await req.json();
-
+    const userId = await obtenerUserId(req);
     if(!items || items.length === 0){
       return jsonError("El carrito está vacío.", 400);
     }
@@ -90,6 +91,7 @@ Deno.serve(async (req) => {
       .insert({
         email: contacto.email,
         phone: contacto.phone,
+        user_id: userId,
         status: "pendiente_pago",
         payment_method: "contra_entrega",
         subtotal_cents: subtotalCents,

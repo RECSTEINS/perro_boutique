@@ -5,6 +5,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { calcularPesoKg, cotizarEnvio } from "../_shared/enviosperros.ts";
+import { obtenerUserId } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,7 +19,7 @@ Deno.serve(async (req) =>{
 
   try{
     const {items, contacto, direccion, envio, pago} = await req.json();
-
+    const userId = await obtenerUserId(req);
     if(!items || items.length === 0){
       return jsonError("El carrito está vacío.",400);
     }
@@ -118,6 +119,7 @@ Deno.serve(async (req) =>{
       .insert({
         email: contacto.email,
         phone: contacto.phone,
+        user_id: userId,
         status: "pendiente_pago",
         subtotal_cents: subtotalCents,
         shipping_cents: shippingCents,
