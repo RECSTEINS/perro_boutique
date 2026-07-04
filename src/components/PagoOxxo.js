@@ -1,12 +1,45 @@
-import { useState } from "react";
-import { Box, Flex, Stack, HStack, Text, Button, Spinner } from "@chakra-ui/react";
-import { FiDollarSign, FiExternalLink, FiArrowLeft } from "react-icons/fi";
-import { formatPrice } from "../utils/format";
+import { useState, useRef, useEffect } from "react";
+import { Box, Flex, Stack, HStack, Text, Button, IconButton } from "@chakra-ui/react";
+import { FiDollarSign, FiExternalLink, FiArrowLeft, FiCopy, FiCheck, FiClock } from "react-icons/fi";
+import { formatPrice, formatearExpiracion } from "../utils/format";
+import JsBarcode from 'jsbarcode';
 
-function PagoOxxo({ amountCents, onGenerar, voucherUrl, generando, errorMessage, onVolver}){
-    const [iframeError, setIframeError] = useState(false);
+function PagoOxxo({ amountCents, onGenerar, ficha, generando, errorMessage, onVolver}){
+    const barcodeRef = useRef(null);
+    const [copiado, setCopiado] = useState(false);
 
-    if(voucherUrl){
+    const referencia = ficha?.referencia || null;
+    const barcodeContent = ficha?.barcodeContent || null;
+    const voucherUrl = ficha?.voucherUrl || null;
+    const montoCents = ficha?.montoCents ?? amountCents;
+    const expiraTexto = formatearExpiracion(ficha?.fechaExpiracion);
+
+    useEffect(() => {
+        if(ficha && barcodeContent && barcodeRef.current){
+            try{
+                JsBarcode(barcodeRef.current, barcodeContent, {
+                    format: "CODE128",
+                    width: 1.6,
+                    height: 70,
+                    displayValue: false,
+                    margin: 0,
+                    background: "#ffffff"
+                });
+            }catch(error){
+                console.error("No se pudo renderizar el código de barras: ",error);
+            }
+        }
+    }, [ficha, barcodeContent]);
+
+    function copiarReferencia(){
+        if(!referencia) return;
+        navigator.clipboard?.writeText(referencia).then(() => {
+            setCopiado(true);
+            setTimeout(() => setCopiado(false), 2000);
+        }).catch(() => {});
+    }
+
+    if(ficha){
         return(
             <Stack gap={4}>
                 <HStack gap={2} color="brand.purple">
@@ -17,59 +50,114 @@ function PagoOxxo({ amountCents, onGenerar, voucherUrl, generando, errorMessage,
                 </HStack>
 
                 <Box
-                    bg="brand.cream"
+                    bg="white"
                     borderRadius="card"
-                    p={4}
+                    p={5}
                     borderWidth="1px"
                     borderColor="brand.purpleLight"
                 >
-                    <Text fontSize="sm" color="brand.purpleSoft" mb={3}>
+                    <Text fontSize="sm" color="brand.purpleSoft" mb={4} textAlign="center">
                         Muestra este código en la caja de cualquier OXXO. Tu pedido queda
                         apartado y te confirmamos por correo cuando recibamos el pago.
                     </Text>
-                    {!iframeError ? (
-                        <Box
-                            as="iframe"
-                            src={voucherUrl}
-                            title="Ficha de pago OXXO"
-                            w="full"
-                            h="600px"
-                            borderRadius="12px"
-                            borderWidth="1px"
-                            borderColor="brand.purpleLight"
-                            bg="white"
-                            onError={() => setIframeError(true)}
-                        />
-                    ) : (
-                        <Stack align="center" gap={3} py={6}>
-                            <Text fontSize="sm" color="brand.purpleSoft" textAlign="center">
-                                No pudimos mostrar la ficha aquí. Ábrela en una pestaña nueva:
-                            </Text>
+
+                    <Stack align="center" gap={0} mb={4}>
+                        <Text fontSize="xs" color="brand.purpleSoft" fontWeight="600" textTransform="uppercase" letterSpacing="0.05em">
+                            Monto a pagar
+                        </Text>
+                        <Text fontSize="3xl" fontWeight="700" color="brand.purple" fontFamily="heading" lineHeight="1.2">
+                            {formatPrice(montoCents)}
+                        </Text>
+                    </Stack>
+
+                    {barcodeContent && (
+                        <Stack align="center" gap={2} mb={4}>
+                            <Box
+                                bg="white"
+                                px={3}
+                                py={2}
+                                borderRadius="8px"
+                                borderWidth="1px"
+                                borderColor="brand.purpleLight"
+                                w="full"
+                                overflow="hidden"
+                            >
+                                <Box as="svg" ref={barcodeRef} w="full" display="block"/>
+                            </Box>
                         </Stack>
                     )}
 
-                    <Button
-                        as="a"
-                        href={voucherUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        mt={3}
-                        w="full"
-                        bg="brand.purple"
-                        color="white"
-                        borderRadius="pill"
-                        fontFamily="heading"
-                        fontWeight="600"
-                        _hover={{bg: "brand.purpleDark"}}
-                    >
-                        <Box as={FiExternalLink} boxSize="16px" mr={2}/>
-                        Abrir ficha en pestaña nueva
-                    </Button>
+                    {referencia && (
+                        <Box mb={4}>
+                            <Text fontSize="xs" color="brand.purpleSoft" fontWeight="600" mb={1} textAlign="center">
+                                Referencia
+                            </Text>
+                            <Flex
+                                align="center"
+                                justify="center"
+                                gap={2}
+                                bg="brand.cream"
+                                borderRadius="8px"
+                                px={3}
+                                py={2}
+                            >
+                                <Text
+                                    fontSize="sm"
+                                    fontWeight="700"
+                                    color="brand.purple"
+                                    letterSpacing="0.03em"
+                                    wordBreak="break-all"
+                                    textAlign="center"
+                                >
+                                    {referencia}
+                                </Text>
+                                <IconButton
+                                    aria-label="Copiar referencia"
+                                    size="xs"
+                                    variant="ghost"
+                                    color={copiado ? "brand.mint" : "brand.purpleSoft"}
+                                    _hover={{bg:"brand.purpleLight"}}
+                                    onClick={copiarReferencia}
+                                    flexShrink={0}
+                                >
+                                    <Box as={copiado ? FiCheck : FiCopy} boxSize="15px"/>
+                                </IconButton>
+                            </Flex>
+                        </Box>
+                    )}
+
+                    {expiraTexto && (
+                        <HStack justify="center" gap={2} color="brand.purpleSoft" mb={1}>
+                            <Box as={FiClock} boxSize="14px"/>
+                            <Text fontSize="xs" textAlign="center">
+                                Paga antes del {expiraTexto}
+                            </Text>
+                        </HStack>
+                    )}
+
+                    {voucherUrl && (
+                        <Button
+                            as="a"
+                            href={voucherUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            w="full"
+                            variant="outline"
+                            borderColor="brand.purpleLight"
+                            color="brand.purple"
+                            borderRadius="pill"
+                            fontFamily="heading"
+                            fontWeight="600"
+                            _hover={{bg: "brand.purpleLight"}}
+                        >
+                            <Box as={FiExternalLink} boxSize="16px" mr={2}/>
+                            Ver ficha oficial de Mercado Pago
+                        </Button>
+                    )}
                 </Box>
 
                 <Text fontSize="xs" color="brand.purpleSoft" textAlign="center">
-                    💡 La ficha también llegó a tu correo. Tienes un plazo para pagarla
-                    antes de que expire.
+                    💡 La ficha también llegó a tu correo. Guarda tu referencia para aclaraciones.
                 </Text>
             </Stack>
         );

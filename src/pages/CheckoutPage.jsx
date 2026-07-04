@@ -159,7 +159,7 @@ function CheckoutPage(){
                 return;
             }
 
-            setVoucherOxxo(data.voucherUrl);
+            setVoucherOxxo(data);
             //clear();
         }catch(error){
             console.error("Error al generar ficha OXXO: ", error);
@@ -261,7 +261,7 @@ function CheckoutPage(){
                     <PagoOxxo
                         amountCents={totalCents}
                         onGenerar={handleGenerarOxxo}
-                        voucherUrl={voucherOxxo}
+                        ficha={voucherOxxo}
                         generando={procesando}
                         errorMessage={errorPago}
                         onVolver={() => setMetodoPago(null)}

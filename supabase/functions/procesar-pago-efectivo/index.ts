@@ -157,17 +157,24 @@ Deno.serve(async(req) => {
     const partesNombre = contacto.fullName.trim().split(" ");
     const firstName = partesNombre[0] || "Cliente";
     const lastName = partesNombre.slice(1).join(" ") || "PerroBoutique";
+    const expiracion = new Date();
+    expiracion.setDate(expiracion.getDate() + 3);
 
     const paymentBody = {
       transaction_amount: totalPesos,
       description: `Pedido La PerroBoutique #${String(orden.id).slice(0, 8)}`,
       payment_method_id: "oxxo",
       external_reference: orden.id,
+      date_of_expiration: expiracion.toISOString(),
       notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/webhook-pago`,
       payer:{
         email: contacto.email,
         first_name: firstName,
-        last_name: lastName
+        last_name: lastName,
+        identification: {
+          type: "CURP",
+          number: "XEXX010101HNEXXXA4"
+        }
       }
     };
 
@@ -199,13 +206,21 @@ Deno.serve(async(req) => {
       );
     }
 
-    const {error: errPaymentId} = await supabaseAdmin.from("orders")
-      .update({mp_payment_id: String(pagoData.id)}).eq("id", orden.id);
-    if(errPaymentId){
-      console.error("No se guardó mp_payment_id (OXXO): ", orden.id, errPaymentId);
-    }
+    const detalles = pagoData?.transaction_details || {};
+    const voucherUrl = detalles.external_resource_url || null;
+    const referencia = detalles.verification_code || null;
+    const barcodeContent = pagoData?.barcode?.content || null;
+    const fechaExpiracion = pagoData?.date_of_expiration || null;
 
-    const voucherUrl = pagoData?.transaction_details?.external_resource_url || null;
+    const {error: errDatosOxxo} = await supabaseAdmin.from("orders")
+      .update({
+        mp_payment_id: String(pagoData.id),
+        oxxo_referencia: referencia,
+        oxxo_expira_at: fechaExpiracion
+      }).eq("id", orden.id);
+    if(errDatosOxxo){
+      console.error("No se guardó mp_payment_id (OXXO): ", orden.id, errDatosOxxo);
+    }
 
     return new Response(
       JSON.stringify({
@@ -213,7 +228,11 @@ Deno.serve(async(req) => {
         statusDetail: pagoData.status_detail,
         orderId: orden.id,
         paymentId: pagoData.id,
-        voucherUrl
+        voucherUrl,
+        referencia,
+        barcodeContent,
+        fechaExpiracion,
+        montoCents: totalCents
       }),
       {status: 200, headers:{ ...corsHeaders, "Content-Type": "application/json"}}
     );
