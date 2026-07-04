@@ -1,7 +1,7 @@
 //Edge Function: Crear-preferencia
 //Revalida precios y stock desde la BD, crea la orden en estado
 //pendiente_pago y pide a Mercado pago una preferencia de pago
-
+import { obtenerUserId } from "../_shared/auth.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -16,7 +16,7 @@ Deno.serve(async(req) => {
 
   try{
     const {items, contacto, direccion, envio} = await req.json();
-
+    const userId = await obtenerUserId(req);
     if(!items || items.length === 0){
       return jsonError("El carrito está vacío.", 400);
     }
@@ -79,6 +79,7 @@ Deno.serve(async(req) => {
       .insert({
         email: contacto.email,
         phone: contacto.phone,
+        user_id: userId,
         status: "pendiente_pago",
         subtotal_cents: subtotalCents,
         shipping_cents: shippingCents,
