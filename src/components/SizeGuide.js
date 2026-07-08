@@ -1,17 +1,10 @@
 import { useState } from "react";
 import { Box, Flex, Grid, Stack, HStack, Heading, Text, Image, Button, Table, Circle } from  '@chakra-ui/react';
 import { FiX } from "react-icons/fi";
+import { TALLAS, formatearRango } from "../constants/tallas";
 import medirLargo from '../assets/medir_largo.jpg';
 import medirCuello from '../assets/medir_cuello.jpg';
 import medirPecho from '../assets/medir_pecho.jpg';
-
-const SIZE_TABLE = [
-    {talla: 'XS', largo: '25 - 30', cuello: '22 - 24', pecho: '36 - 40'},
-    {talla: 'S', largo: '32 - 35', cuello: '30 - 32', pecho: '44 - 52'},
-    {talla: 'M', largo: '39 - 42', cuello: '34 - 37', pecho: '54 - 60'},
-    {talla: 'L', largo: '45 - 49', cuello: '42 - 45', pecho: '65 - 67'},
-    {talla: 'XL', largo: '61 - 85', cuello: '52 - 56', pecho: '76 - 88'},
-];
 
 const STEPS = [
     {num: 1, img: medirLargo, label: 'Largo total',desc: 'Desde la base del cuello hasta el inicio de la cola.'},
@@ -19,60 +12,76 @@ const STEPS = [
     {num: 3, img: medirPecho, label: 'Contorno de pecho', desc:'La parte más ancha del pecho, detrás de las patas.'}
 ];
 
+export function PasosMedicion(){
+    return(
+        <Grid templateColumns={{base: '1fr', sm:'repeat(3, 1fr)'}} gap={4}>
+            {STEPS.map((step) => (
+                <Stack key={step.num} align="center" gap={2} textAlign="center">
+                    <Box position="relative" w="full" bg="brand.cream" borderRadius="card" p={3}>
+                        <Circle
+                            size="28px"
+                            bg="brand.pink"
+                            color="white"
+                            fontWeight="700"
+                            fontSize="sm"
+                            position="absolute"
+                            top="8px"
+                            left="8px"
+                        >
+                            {step.num}
+                        </Circle>
+                        <Image src={step.img} alt={step.label} mx="auto" maxH="130px" objectFit="contain"/>
+                    </Box>
+                    <Text fontWeight="700" color="brand.purple" fontSize="sm">
+                        {step.label}
+                    </Text>
+                    <Text fontSize="xs" color="brand.purpleSoft" lineHeight="1.5">
+                        {step.desc}
+                    </Text>
+                </Stack>
+            ))}
+        </Grid>
+    );
+}
+
+export function TablaTallas({conIdealPara = true}){
+    return(
+        <Box borderRadius="card" overflow="hidden" borderWidth="1px" borderColor="brand.purpleLight">
+            <Table.Root size="sm">
+                <Table.Header>
+                    <Table.Row bg="brand.purpleLight">
+                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Talla</Table.ColumnHeader>
+                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Largo (cm)</Table.ColumnHeader>
+                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Cuello (cm)</Table.ColumnHeader>
+                        <Table.ColumnHeader fontWeight="700" color="brand.purple">Pecho (cm)</Table.ColumnHeader>
+                        {conIdealPara && (
+                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Ideal para</Table.ColumnHeader>
+                        )}
+                    </Table.Row>
+                </Table.Header>
+                <Table.Body>
+                    {TALLAS.map((row) => (
+                        <Table.Row key={row.talla} _hover={{bg:'brand.cream'}}>
+                            <Table.Cell fontWeight="700" color="brand.pink">{row.talla}</Table.Cell>
+                            <Table.Cell color="brand.purple">{formatearRango(row.largo)}</Table.Cell>
+                            <Table.Cell color="brand.purple">{formatearRango(row.cuello)}</Table.Cell>
+                            <Table.Cell color="brand.purple">{formatearRango(row.pecho)}</Table.Cell>
+                            {conIdealPara && (
+                                <Table.Cell color="brand.purpleSoft" fontSize="xs">{row.idealPara}</Table.Cell>
+                            )}
+                        </Table.Row>
+                    ))}
+                </Table.Body>
+            </Table.Root>
+        </Box>
+    )
+}
+
 function GuideContent(){
     return(
         <Stack gap={6}>
-            <Grid templateColumns={{ base: '1fr', sm:'repeat(3, 1fr)'}} gap={4}>
-                {STEPS.map((step) =>(
-                    <Stack key={step.num} align="center" gap={2} textAlign="center">
-                        <Box position="relative" w="full" bg="brand.cream" borderRadius="card" p={3}>
-                            <Circle
-                                size="28px"
-                                bg="brand.pink"
-                                color="white"
-                                fontWeight="700"
-                                fontSize="sm"
-                                position="absolute"
-                                top="8px"
-                                left="8px"
-                            >
-                                {step.num}
-                            </Circle>
-                            <Image src={step.img} alt={step.label} mx="auto" maxH="130px" objectFit="contain"/>
-                        </Box>
-                        <Text fontWeight="700" color="brand.purple" fontSize="sm">
-                            {step.label}
-                        </Text>
-                        <Text fontSize="xs" color="brand.purpleSoft" lineHeight="1.5">
-                            {step.desc}
-                        </Text>
-                    </Stack>
-                ))}
-            </Grid>
-
-            <Box borderRadius="card" overflow="hidden" borderWidth="1px" borderColor="brand.purpleLight">
-                <Table.Root size="sm">
-                    <Table.Header>
-                        <Table.Row bg="brand.purpleLight">
-                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Talla</Table.ColumnHeader>
-                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Largo (cm)</Table.ColumnHeader>
-                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Cuello (cm)</Table.ColumnHeader>
-                            <Table.ColumnHeader fontWeight="700" color="brand.purple">Pecho (cm)</Table.ColumnHeader>
-                        </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                        {SIZE_TABLE.map((row) => (
-                            <Table.Row key={row.talla} _hover={{bg:'brand.cream'}}>
-                                <Table.Cell fontWeight="700" color="brand.pink">{row.talla}</Table.Cell>
-                                <Table.Cell color="brand.purple">{row.largo}</Table.Cell>
-                                <Table.Cell color="brand.purple">{row.cuello}</Table.Cell>
-                                <Table.Cell color="brand.purple">{row.pecho}</Table.Cell>
-                            </Table.Row>
-                        ))}
-                    </Table.Body>
-                </Table.Root>
-            </Box>
-
+            <PasosMedicion/>
+            <TablaTallas/>
             <Text fontSize="xs" color="brand.purpleSoft" textAlign="center">
                 💡 Si tu perrito queda entre dos tallas, te recomendamos elegir la más grande.
             </Text>
