@@ -1,9 +1,22 @@
 import { useState, useEffect, useRef } from "react";
 import { Box, Container, Stack, Flex, Grid, Heading, Text, Circle } from "@chakra-ui/react";
-import { FiChevronDown } from "react-icons/fi";
+import { FiChevronDown, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import { FaWhatsapp } from "react-icons/fa";
 import { PasosMedicion, TablaTallas } from "../components/SizeGuide";
 import CalculadoraTallas from "../components/CalculadoraTallas";
+
+import Chihuahua from '../assets/example_chihuahua.jpg';
+import Yorkshire from '../assets/example_yorkshire.jpg';
+import Pomerania from '../assets/example_pomerania.jpg';
+import Maltes from '../assets/example_maltes.jpg'
+import Schnauzer from '../assets/example_schnauzer_mini.jpg';
+import ShihTzu from '../assets/example_shih_tzu.jpg';
+import Pug from '../assets/example_pug.jpg';
+import Beagle from '../assets/example_beagle.jpg';
+import Cocker from '../assets/example_cocker.jpg';
+import BorderCollie from '../assets/example_border_collie.jpg'
+import Bulldog from '../assets/example_bulldog.jpg';
+import Labrador from '../assets/example_labrador.jpg'
 
 const WHATSAPP_URL = '';
 
@@ -11,28 +24,28 @@ const GRUPOS_RAZAS = [
     {
         rango: 'XS · S',
         razas:[
-            {nombre: 'Chihuahua', img: null},
-            {nombre: 'Yorkshire', img: null},
-            {nombre: 'Pomerania', img: null},
-            {nombre: 'Maltés', img: null}
+            {nombre: 'Chihuahua', img: Chihuahua},
+            {nombre: 'Yorkshire', img: Yorkshire},
+            {nombre: 'Pomerania', img: Pomerania},
+            {nombre: 'Maltés', img: Maltes}
         ]
     },
     {
         rango: 'M',
         razas: [
-            {nombre: 'Schnauzer mini', img: null},
-            {nombre: 'Shih Tzu', img: null},
-            {nombre: 'Pug', img: null},
-            {nombre: 'Beagle', img: null}
+            {nombre: 'Schnauzer mini', img: Schnauzer},
+            {nombre: 'Shih Tzu', img: ShihTzu},
+            {nombre: 'Pug', img: Pug},
+            {nombre: 'Beagle', img: Beagle}
         ]
     },
     {
         rango: 'L · XL',
         razas: [
-            {nombre: 'Cocker', img: null},
-            {nombre: 'Border Collie', img: null},
-            {nombre: 'Bulldog', img: null},
-            {nombre: 'Labrador',  img: null}
+            {nombre: 'Cocker', img: Cocker},
+            {nombre: 'Border Collie', img: BorderCollie},
+            {nombre: 'Bulldog', img: Bulldog},
+            {nombre: 'Labrador',  img: Labrador}
         ]
     }
 ];
@@ -52,37 +65,51 @@ const FAQS = [
     }
 ];
 
-function useRotacion(total, intervalo, desfase = 0){
+function useRotacion(total, intervalo = 7000, desfase = 0) {
     const [idx, setIdx] = useState(0);
-    const timerRef = useRef(null);
 
     useEffect(() => {
-        const prefiereQuiero = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (total <= 1) return;
 
-        if(prefiereQuiero || total <= 1) return;
+        let interval;
 
-        let arranque = setTimeout(() => {
-            timerRef.current = setInterval(() => {
-                setIdx((prev) => (prev + 1) % total);
-            }, intervalo);
-        }, desfase)
+        const timeout = setTimeout(() => {
+            interval = setInterval(() => {
+                setIdx(prev => (prev + 1) % total);
+           }, intervalo);
+        }, desfase);
 
         return () => {
-            clearTimeout(arranque);
-            if(timerRef.current) clearInterval(timerRef.current);
+            clearTimeout(timeout);
+            if (interval) clearInterval(interval);
         };
-    }, [total, intervalo, desfase]);
+    }, [total, intervalo, desfase])
 
-    return idx;
+    const siguiente = () => setIdx(prev => (prev + 1) % total);
+
+    const anterior = () => setIdx(prev => (prev - 1 + total) % total);
+
+    return {
+        idx,
+        setIdx,
+        siguiente,
+        anterior
+    };
 }
 
 function TarjetaRaza({grupo, desfase}){
-    const idx = useRotacion(grupo.razas.length, 7000, desfase);
+    const {
+    idx,
+        setIdx,
+        siguiente,
+        anterior
+    } = useRotacion(grupo.razas.length, 7000, desfase);
     const raza = grupo.razas[idx];
 
     return(
         <Box bg="white" borderWidth="1px" borderColor="brand.purpleLight" borderRadius="card" overflow="hidden">
-            <Box h="150px" bg="brand.cream" position="relative" overflow="hidden">
+            <Box h="150px" bg="white" position="relative" overflow="hidden">
+                
                 {raza.img ? (
                     <Box
                         as="img"
@@ -90,7 +117,7 @@ function TarjetaRaza({grupo, desfase}){
                         alt={raza.nombre}
                         w="full"
                         h="full"
-                        objectFit="cover"
+                        objectFit="contain"
                         transition="opacity 0.5s ease"
                         key={raza.nombre}
                     />
@@ -128,14 +155,19 @@ function TarjetaRaza({grupo, desfase}){
                     {raza.nombre}
                 </Text>
                 <Flex gap={1.5}>
-                    {grupo.razas.map((_, i) => (
+                    {grupo.razas.map((r, i) => (
                         <Box
-                            key={i}
-                            w="6px"
-                            h="6px"
+                            key={r.nombre}
+                            as="button"
+                            aria-label={`Ver ${r.nombre}`}
+                            w="8px"
+                            h="8px"
                             borderRadius="full"
+                            cursor="pointer"
                             bg={i === idx ? 'brand.purple' : 'brand.purpleLight'}
-                            transition="backgrounds 0.4s ease"
+                            transition="background 0.3s ease"
+                            _hover={{bg: i === idx ? 'brand.purple' : 'brand.purpleSoft'}}
+                            onClick={() => setIdx(i)}
                         />
                     ))}
                 </Flex>

@@ -9,6 +9,7 @@ import Home from './pages/Home';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProductPage from './pages/ProductPage';
+import TallasPage from './pages/TallasPage';
 
 import ProductsList from './pages/admin/ProductsList';
 import ProductForm from './pages/admin/ProductForm';
@@ -44,6 +45,7 @@ function App() {
       <Route path='/registro' element={<PublicLayout><RegisterPage/></PublicLayout>}/>
       <Route path='/producto/:slug' element={<PublicLayout><ProductPage/></PublicLayout>}/>
       <Route path='/catalogo' element={<PublicLayout><CatalogPage/></PublicLayout>}/>
+      <Route path='/tallas' element={<PublicLayout><TallasPage/></PublicLayout>}/>
       <Route path='/carrito' element={<PublicLayout><CartPage/></PublicLayout>}/>
       <Route path='/checkout' element={<PublicLayout><CheckoutPage/></PublicLayout>}/>
       <Route path='/pago/resultado' element={<PublicLayout><PaymentResultPage/></PublicLayout>}/>
